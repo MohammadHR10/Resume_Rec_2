@@ -57,9 +57,33 @@ RETRY_SEED_STRIDE = 1000
 #: which reads downstream as "the model's reply was not valid JSON".
 HARMONY_MODEL_HINTS = ("gpt-oss", "gpt 120b", "gpt 20b")
 
+#: Deployments that are GPT-OSS by family but whose server side has been fixed,
+#: so they need none of this and are measurably worse with it. Model naming has
+#: stopped tracking behaviour here: `gpt-oss-120b-dev` and `GPT 120b` are the
+#: same model family on the same gateway and need opposite handling, because
+#: the first runs vLLM 0.30.0 where harmony tool calls parse and
+#: `response_format` is enforced, and the second runs 0.21.0 where neither is
+#: true. There is no pattern that distinguishes them, so this is an explicit
+#: list. Verify a deployment with scripts/verify_gateway.py before adding it;
+#: a wrong entry here costs correctness, while a missing one only costs the
+#: unnecessary workaround.
+#:
+#: Measured 2026-10-27 on the structured chat turn, six trials each:
+#:   gpt-oss-120b-dev  6/6 with no workaround, 3/6 with it
+#:   GPT 120b          0/6 with no workaround, 4/6 with it
+HARMONY_FIXED_DEPLOYMENTS = frozenset({"gpt-oss-120b-dev"})
 
-def is_harmony_model(model: str) -> bool:
+
+def needs_harmony_workaround(model: str) -> bool:
+    """True when this deployment still drops harmony tool calls.
+
+    Named for what it decides rather than for the model family, because the
+    two have come apart: a fixed GPT-OSS deployment is still a harmony model,
+    it just no longer needs help.
+    """
     name = (model or "").strip().lower()
+    if name in {d.lower() for d in HARMONY_FIXED_DEPLOYMENTS}:
+        return False
     return any(hint in name for hint in HARMONY_MODEL_HINTS)
 
 
@@ -144,7 +168,14 @@ class FastLLMProvider(OpenAICompatibleProvider):
         return super().completions_url()
 
     def extra_headers(self) -> dict[str, str]:
-        """Tenant attribution the gateway uses for routing and quota."""
+        """Tenant attribution, and the gateway's ruleset selector.
+
+        Not just routing and quota: the gateway chooses which prompt-injection
+        ruleset to apply from these, and an unattributed request gets a default
+        one that reads a resume as an injection attempt exposing PII and refuses
+        it. Blank values send no headers, so the symptom is a candidate failing
+        evaluation rather than anything mentioning attribution.
+        """
         headers: dict[str, str] = {}
         if self.project_id:
             headers["hl-project-id"] = self.project_id
@@ -179,7 +210,7 @@ class FastLLMProvider(OpenAICompatibleProvider):
         """
         if self._active_model in self._demoted:
             return False
-        return self._force_json_schema or not is_harmony_model(self._active_model)
+        return self._force_json_schema or not needs_harmony_workaround(self._active_model)
 
     @supports_json_schema.setter
     def supports_json_schema(self, value: bool) -> None:
@@ -227,7 +258,7 @@ class FastLLMProvider(OpenAICompatibleProvider):
         Only the prompt can reach this: the fix belongs in the SIS deployment
         (vLLM's ``--tool-call-parser``), and this goes away when they enable it.
         """
-        if not system_text.strip() or not is_harmony_model(self._active_model):
+        if not system_text.strip() or not needs_harmony_workaround(self._active_model):
             return system_text
         return system_text + HARMONY_FINAL_CHANNEL
 

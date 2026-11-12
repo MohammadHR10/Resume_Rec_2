@@ -486,6 +486,25 @@ def test_fastllm_puts_the_schema_in_the_prompt_for_gpt_oss_only(gateway, transpo
     assert body["response_format"]["json_schema"]["strict"] is True
     assert not any("JSON Schema" in m["content"] for m in body["messages"])
 
+def test_fastllm_leaves_a_fixed_gpt_oss_deployment_alone(gateway, transport):
+    """A GPT-OSS deployment whose server side is fixed gets no workaround.
+
+    `gpt-oss-120b-dev` matches every naming hint for the family, but runs a
+    vLLM that parses harmony tool calls and enforces response_format. Measured
+    six trials each on 2026-10-27, the workaround takes it from 6/6 to 3/6 --
+    so applying it on the strength of the name is a correctness bug, not a
+    harmless precaution."""
+    transport["queue"].append(completion('{"name":"a","score":1}'))
+    FastLLMProvider().structured_extract(
+        "p", SCHEMA, system="Be helpful.", model="gpt-oss-120b-dev"
+    )
+
+    body = transport["calls"][0]["body"]
+    assert body["response_format"]["json_schema"]["strict"] is True
+    system = body["messages"][0]["content"]
+    assert "final channel" not in system
+    assert "JSON Schema" not in system
+
 
 def test_fastllm_tells_only_harmony_models_to_answer_in_the_final_channel(
     gateway, transport

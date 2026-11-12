@@ -78,9 +78,20 @@ SEED_STRIDE = 7919
 class UnpatchedFastLLM(fastllm.FastLLMProvider):
     """The provider as it would be with the workaround deleted."""
 
+    # A plain ``self.supports_json_schema = True`` does NOT work here: the base
+    # class computes it per model, and its setter only records a 400-driven
+    # demotion. Assigning True was silently a no-op for GPT-OSS, so this script
+    # reported "unpatched" numbers that were still sending the prompt schema.
+    @property
+    def supports_json_schema(self) -> bool:
+        return True
+
+    @supports_json_schema.setter
+    def supports_json_schema(self, value: bool) -> None:
+        return None
+
     def __init__(self, model: str) -> None:
         super().__init__(model)
-        self.supports_json_schema = True
 
     def adjust_system(self, system_text: str, *, structured: bool) -> str:
         return system_text
