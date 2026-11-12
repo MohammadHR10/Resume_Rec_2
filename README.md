@@ -156,7 +156,7 @@ Two ways to supply them, and the Configuration page wins when both are present:
 |----------|---------|
 | `ULMAIPROXY_BASE_URL`, `ULMAIPROXY_AUTH_TOKEN` | UL AI proxy endpoint and Bearer token |
 | `LLM_GATEWAY_URL`, `LLM_GATEWAY_KEY` | SIS fastLLM gateway (same names the previous app used) |
-| `HL_PROJECT_ID`, `HL_REQUESTER_ID` | Gateway tenant attribution, sent as `hl-*` headers |
+| `HL_PROJECT_ID`, `HL_REQUESTER_ID` | Gateway tenant attribution, sent as `hl-*` headers. Required: they select the gateway's prompt-injection ruleset, and unattributed requests get a default one that rejects resumes as PII exposure |
 | `LLM_MODEL`, `LLM_SEED` | Gateway model id and the pinned sampling seed |
 | `FASTLLM_JSON_SCHEMA` | `0` if the gateway's models reject `response_format` |
 | `SCREENING_DB` | SQLite file (default `./data/screening.db`) |

@@ -199,3 +199,17 @@ data/
 # Playwright MCP browser-test scratch: page dumps, console logs and CSV exports
 # from manual UI runs. Not app code and not reproducible output worth tracking.
 .playwright-mcp/
+
+# Backups and variants of the environment file. The gitignored `.env` is the
+# only one git should ever see; a copy such as .env.bak.20261111 is not matched
+# by that rule and would otherwise be committable.
+.env.*
+!.env.example
+
+# Real applicant material. The synthetic swe_ii_corpus stays tracked because
+# the bias audit is built against it; anything else dropped in here is live
+# candidate data and must not reach a public remote.
+test-resumes/resume/
+test-resumes/test_set_2/
+test-resumes/*.zip
+!test-resumes/SWE_benchmark.zip
