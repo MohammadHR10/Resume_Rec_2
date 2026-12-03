@@ -134,6 +134,21 @@ alongside `uvicorn ... --reload`.
 
 ### Docker
 
+GitHub Actions builds and checks the Linux/amd64 image on each push to `main`
+and publishes it to [GitHub Container Registry](https://github.com/MohammadHR10/Resume_Rec_2/pkgs/container/resume_rec_2).
+Use `:latest` for the current build or the full Git commit SHA as the tag to select a specific build.
+
+```powershell
+docker pull ghcr.io/mohammadhr10/resume_rec_2:latest
+docker run --rm -p 127.0.0.1:8000:8000 --env-file .env -v screening-data:/app/data ghcr.io/mohammadhr10/resume_rec_2:latest
+```
+
+Create `.env` from `.env.example` for the provider credentials and open
+http://localhost:8000. If the GitHub package is private, sign in to `ghcr.io`
+with an account that has package read access before pulling.
+
+To build locally instead:
+
 ```powershell
 docker compose up --build   # http://localhost:8000
 ```

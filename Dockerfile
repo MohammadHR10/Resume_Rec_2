@@ -1,10 +1,10 @@
 # Stage 1 — build the frontend
 FROM node:20-slim AS frontend-build
 WORKDIR /app/frontend
-COPY frontend/package.json frontend/package-lock.json* ./
-RUN npm install
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
 COPY frontend/ ./
-RUN npx vite build
+RUN npm run build
 
 # Stage 2 — Python runtime serving the API and the built frontend
 FROM python:3.12-slim
@@ -21,7 +21,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/ ./backend/
-COPY test-resumes/ ./test-resumes/
+COPY test-resumes/swe_ii_corpus/ ./test-resumes/swe_ii_corpus/
 COPY --from=frontend-build /app/dist ./dist
 
 # SQLite and the per-session chat workspaces; mount a volume over this to keep
